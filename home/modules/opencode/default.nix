@@ -605,38 +605,38 @@ in
           agents.enable.
         '';
       };
-      # INFO: each chain is ordered subscription heads first (anthropic, then
-      # gitlab), then the privacy-safe `opencode/*` free picks, then OpenRouter
-      # free-tier models as a last resort. INVARIANT: every `openrouter/*` entry
-      # MUST end in `:free` — any other OpenRouter id is pay-per-token and is
-      # rejected by the assertion below. Free-tier ids are time-limited and do
-      # need periodic refreshing.
+      # INFO: each chain is tried strictly in order: subscription heads first
+      # (anthropic, then gitlab), then OpenRouter free-tier models, then the
+      # privacy-safe `opencode/*` free picks as the last resort. INVARIANT:
+      # every `openrouter/*` entry MUST end in `:free` — any other OpenRouter id
+      # is pay-per-token and is rejected by the assertion below. Free-tier ids
+      # are time-limited and do need periodic refreshing.
       zeus.models = mkAgentModelsOption [
         "anthropic/claude-opus-5-5"
         "gitlab/duo-chat-opus-5-5"
-        "opencode/beam-free"
         "openrouter/inclusionai/ling-3.2-flash:free"
+        "opencode/beam-free"
       ] "Models for Zeus, the orchestrator. Should have a context window of at least 1M tokens.";
       athena.models = mkAgentModelsOption [
         "anthropic/claude-sonnet-5-5"
         "gitlab/duo-chat-sonnet-5-5"
+        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
         "opencode/beam-free"
         "opencode/deepseek-v4.1-flash-free"
-        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
       ] "Models for Athena, the configuration executor.";
       poseidon.models = mkAgentModelsOption [
         "anthropic/claude-sonnet-5-5"
         "gitlab/duo-chat-sonnet-5-5"
+        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
         "opencode/beam-free"
         "opencode/deepseek-v4.1-flash-free"
-        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
       ] "Models for Poseidon, the code executor.";
       hades.models = mkAgentModelsOption [
         "anthropic/claude-haiku-5-5"
         "gitlab/duo-chat-haiku-5-5"
+        "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
         "opencode/deepseek-v4.1-flash-free"
         "opencode/beam-free"
-        "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
       ] "Models for Hades, the quick read-only helper.";
     };
 

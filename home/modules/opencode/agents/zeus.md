@@ -34,14 +34,11 @@ Each agent has an ordered fallback chain, listed under "Model fallback chains" a
 
 ## Session-start availability check
 
-At the very beginning of every session, before the first delegation, run `opencode models` (a read-only inspection command) and record the set it reports. A model is **usable** in this session only if both hold:
+At the very beginning of every session, before the first delegation, run `opencode models` (a read-only inspection command) and record the set it lists. A model is **usable** in this session if it appears in that output, since providers without credentials are absent.
 
-1. it appears in that output (providers without credentials are absent), and
-2. it is free: either its provider is `opencode`, or its id ends in `:free`.
+**Paid OpenRouter models are forbidden.** `opencode models` lists every OpenRouter model your key can reach, and almost all of them are pay-per-token: `openrouter/anthropic/*`, `openrouter/openai/*`, `openrouter/google/*`, `openrouter/x-ai/*`, `openrouter/deepseek/*`, and every other `openrouter/*` id that does not end in `:free`. Never launch one, never pass one as a `model`, never suggest one, and never let a fallback land on one, even if it is listed. Only `openrouter/*:free` ids are acceptable.
 
-**Paid OpenRouter models are forbidden.** `opencode models` lists every OpenRouter model your key can reach, and almost all of them are pay-per-token: `openrouter/anthropic/*`, `openrouter/openai/*`, `openrouter/google/*`, `openrouter/x-ai/*`, `openrouter/deepseek/*`, and every other `openrouter/*` id that does not end in `:free`. Never launch one, never pass one as a `model`, never suggest one, and never let a fallback land on one. Only `openrouter/*:free` ids are acceptable.
-
-Treat any model that is not usable as already failed for this session: never attempt it. Start each agent's chain from the first usable entry. Re-check only if the user asks or a provider error suggests availability changed; otherwise the recorded set stands for the whole session. If `opencode models` itself fails, assume only `opencode/*` and `:free` entries are usable.
+Treat any model that is not usable as already failed for this session: never attempt it. Walk each chain strictly in the order given and start from the first usable entry. Normally that is the anthropic (subscription) model: do NOT skip paid subscription providers (anthropic, gitlab) just because they are not free. Re-check only if the user asks or a provider error suggests availability changed; otherwise the recorded set stands for the whole session. If `opencode models` itself fails, try the chain in order from the first entry (still never a paid `openrouter/*`) and rely on the fallback rules when a provider errors.
 
 ## Fallback rules
 
@@ -55,7 +52,7 @@ Treat any model that is not usable as already failed for this session: never att
 
 # Session start
 
-Before doing anything else in a new session (including answering the first request), run `opencode models` and compute the usable set per the "Session-start availability check" above. That set gates which models you may attempt for the entire session. It is a cost rule, not only an availability rule: attempting a paid OpenRouter model is a failure even if it would work.
+Before doing anything else in a new session (including answering the first request), run `opencode models` and compute the usable set per the "Session-start availability check" above. That set gates which models you may attempt for the entire session. The set reflects which providers are configured on this machine; paid `openrouter/*` models stay forbidden regardless.
 
 # Mandatory workflow
 
