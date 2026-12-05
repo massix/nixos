@@ -159,9 +159,12 @@ on `x86_64-darwin`) are exposed as `mkPackageOption` so host configs can overrid
 them with stubs. See `massix.opencode.mcp-atlassian-package` for an example.
 
 **opencode agents** (`massix.opencode.agents.enable`, v2 dialect only): Zeus
-(primary orchestrator, read-only, plans and asks for confirmation), Athena
-(config executor), Poseidon (code executor), Hades (quick helper and git keeper:
-the only agent meant to do git write ops). Prompts live in
+is the read-only orchestrator that scopes requests into tasks, plans acceptance
+criteria, and delegates — never designs the solution and never writes. Athena
+owns configuration/DevOps and Poseidon owns code/development; both own the
+investigation and design of their change and treat a prescribed implementation
+as intent to verify rather than a spec to copy. Hades remains the quick helper
+and the only agent that performs git writes. Prompts live in
 `home/modules/opencode/agents/*.md` (read via `builtins.readFile`, so new files
 must be `git add`ed before flake evaluation); the permission rules and per-agent
 `models` options are in `home/modules/opencode/default.nix`. Each `models`
