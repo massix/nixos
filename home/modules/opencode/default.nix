@@ -430,7 +430,7 @@ let
 
   agentsConfig = {
     zeus = {
-      description = "Main orchestrator: understands requests, plans, delegates. Never modifies anything itself.";
+      description = "Orchestrator that scopes requests into tasks, defines acceptance criteria, and delegates to the right agent. Never designs the solution, never writes, never modifies anything itself.";
       mode = "primary";
       model = builtins.head agentModel.zeus.models;
       color = "#f5c518";
@@ -445,7 +445,7 @@ let
       ];
     };
     athena = {
-      description = "Executes configuration changes (Nix, Kubernetes manifests, YAML/JSON/TOML, anything that is not code). Only launched by Zeus, with an explicit PHASE header.";
+      description = "Expert owner of configuration and DevOps (Nix, Kubernetes, YAML/JSON/TOML, CI, dotfiles). Investigates, designs, and implements to Zeus's acceptance criteria. Launched only by Zeus with an explicit PHASE header.";
       mode = "subagent";
       model = builtins.head agentModel.athena.models;
       color = "#4fa3d9";
@@ -453,7 +453,7 @@ let
       permissions = [ (deny "subagent" "*") ];
     };
     poseidon = {
-      description = "Executes code and development changes (source, tests, non-Nix build systems). Only launched by Zeus, with an explicit PHASE header.";
+      description = "Expert owner of code and development (source, tests, non-Nix build systems). Investigates, designs, and implements to Zeus's acceptance criteria. Launched only by Zeus with an explicit PHASE header.";
       mode = "subagent";
       model = builtins.head agentModel.poseidon.models;
       color = "#1fb5a8";
