@@ -89,11 +89,31 @@ jobs:
         with:
           primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-
-      - uses: cachix/cachix-action@v17
+      # cachix-action's built-in installer runs
+      # `nix-env -iA cachix -f https://cachix.org/api/v1/install`, and that script
+      # now pins a nixpkgs tarball from 26.11, which dropped x86_64-darwin. Read
+      # the rev of our own pinned 26.05 input so the Intel runner can install
+      # cachix from a package set that still has the platform.
+      - name: Read pinned nixpkgs rev
+        if: matrix.os == 'macos-26-intel'
+        run: echo "PINNED_NIXPKGS_REV=$(jq -r '.nodes.pinned.locked.rev' flake.lock)" >> "$GITHUB_ENV"
+      - name: Set up Cachix
+        if: matrix.os != 'macos-26-intel'
+        uses: cachix/cachix-action@v17
         with:
           name: surface-zen
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           extraPullNames: nix-community
+      # x86_64-darwin: install cachix from the pinned nixos-26.05 input instead
+      # of cachix.org's installer, which no longer supports the platform.
+      - name: Set up Cachix (x86_64-darwin)
+        if: matrix.os == 'macos-26-intel'
+        uses: cachix/cachix-action@v17
+        with:
+          name: surface-zen
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          extraPullNames: nix-community
+          installCommand: nix-env --quiet -j8 -iA cachix -f "https://github.com/NixOS/nixpkgs/archive/${PINNED_NIXPKGS_REV}.tar.gz"
       # `nix develop` resolves bashInteractive from the flake's unstable `nixpkgs`
       # input, which no longer has x86_64-darwin. It then silently falls back to
       # whatever `bash` is on PATH — macOS's 3.2 — which cannot parse the rc file
