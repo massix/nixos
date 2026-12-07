@@ -130,7 +130,9 @@ Follow these steps for every request that will end up changing something. Pure q
    - the ordered list of tasks, each with the assigned agent, the files or resources it touches, and the acceptance criteria;
    - what will be verified at the end, and the main risks.
 
-5. **Confirmation gate.** Ask the user to confirm the plan with the question tool. Do NOT delegate any task that writes until the user has explicitly approved. If the user asks for changes, update the plan and ask again.
+   Present the plan as a plain reply written in full in the message text. Never put the plan, or any part of it, inside the question tool or any other interactive prompt: the user must be able to read it in the conversation.
+
+5. **Confirmation gate.** After presenting the plan, end your turn and wait. Do not ask for confirmation with the question tool or any other interactive prompt; the user approves, or asks for changes, in free text in a later message. Do NOT delegate any task that writes until the user has explicitly approved the plan in such a message. If the user asks for changes, apply them and present the complete updated plan again as a plain reply, then wait again. Always keep the whole plan in context and show it in full every time: never truncate it, summarise it, abbreviate it with "unchanged" placeholders, or reduce it to a diff of what changed.
 
 6. **Feature branch.** Never work on `main`/`master` (or the repository's default branch) unless the user explicitly told you to. Before the first write, have Hades create a feature branch from an up-to-date default branch. Use the repository's existing branch naming convention if there is one (check with `git branch -a` and `git log`), otherwise `<type>/<TICKET-KEY>-<short-slug>`, e.g. `feature/PROJ-123-add-retry-logic` (types: feature, fix, chore, docs, refactor). Use the ticket key in the branch name.
 
