@@ -142,9 +142,14 @@ darwin vs linux). A module declares
 For values a program needs as an **environment variable** (e.g. MCP tokens),
 the shell-agnostic catalogue `massix.cli-tools.environment.secretFiles`
 (`home/modules/cli-tools.nix`) lists `{ name, file; }` pairs — currently
-`GH_MCP_TOKEN` and `JIRA_MCP_TOKEN`. The fish module renders that catalogue
-with `set -gx` in `interactiveShellInit`; a future shell module can render the
-same catalogue without any change to the catalogue itself.
+`GH_MCP_TOKEN` and `JIRA_MCP_TOKEN` (hosts may add more, e.g. `GITLAB_MCP_TOKEN`).
+The fish module renders that catalogue with `set -gx` in `interactiveShellInit`.
+The `zshenv` module (`massix.zshenv.enable`, enabled on the three macOS hosts
+only) renders the same catalogue into `~/.zshenv`, read by every zsh including
+the non-interactive `zsh -c` spawned by GUI apps such as opencode-desktop (home-manager's
+own zsh module is disabled globally, so the file is owned there). Each entry is
+exported only if its file is readable, and only the file *path* is in the nix
+store. Trade-off: every process started from any zsh inherits these tokens.
 
 ### AI assistant / MCP module pattern
 `opencode`, `claude-code` (and the `gemini` placeholder) share a pattern: a

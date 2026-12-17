@@ -65,6 +65,7 @@ in
       }
     ];
     fish.enable = true;
+    zshenv.enable = true;
     git = {
       enable = true;
       workRepository = {
