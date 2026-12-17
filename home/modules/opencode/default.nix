@@ -16,7 +16,33 @@ let
     optionalAttrs
     optional
     elem
+    findFirst
     ;
+
+  # Secrets referenced by the MCP catalogue below, by environment variable
+  # name. Each must be listed in `massix.cli-tools.environment.secretFiles`
+  # (the catalogue fish renders as `set -gx`), which gives the homeage
+  # symlink holding the decrypted value.
+  mcpSecrets = [
+    "GH_MCP_TOKEN"
+    "JIRA_MCP_TOKEN"
+  ];
+  secretFileFor =
+    name: findFirst (s: s.name == name) null config.massix.cli-tools.environment.secretFiles;
+
+  # v2 reads the secret straight from the decrypted file, so it also works for
+  # programs that do not inherit fish's environment (e.g. the desktop app,
+  # which only sees the login shell, zsh). OpenCode expands a leading `~/`,
+  # follows the symlink and trims the trailing newline. The reference is a
+  # literal string: the secret never reaches the nix store.
+  # v1 keeps the env placeholder: there a missing/unreadable `{file:}` target
+  # makes OpenCode refuse to start, unlike v2 which substitutes an empty string.
+  secretRef =
+    name:
+    let
+      hit = secretFileFor name;
+    in
+    if isV2 && hit != null then "{file:${hit.file}}" else "{env:${name}}";
 
   # Plugin entries registered in opencode.json.
   plugins = optional cfg.claudeAuth.enable "opencode-claude-auth-v2@latest";
@@ -40,7 +66,7 @@ let
       url = "https://api.githubcopilot.com/mcp/";
       oauth = false;
       headers = {
-        Authorization = "Bearer {env:GH_MCP_TOKEN}";
+        Authorization = "Bearer ${secretRef "GH_MCP_TOKEN"}";
       };
     }
     // gate (elem "github" cfg.mcps);
@@ -64,7 +90,7 @@ let
       environment = {
         JIRA_URL = "https://questel.atlassian.net";
         JIRA_USERNAME = "mgengarelli@questel.com";
-        JIRA_API_TOKEN = "{env:JIRA_MCP_TOKEN}";
+        JIRA_API_TOKEN = secretRef "JIRA_MCP_TOKEN";
       };
     }
     // gate (elem "jira" cfg.mcps);
@@ -687,6 +713,15 @@ in
         message = ''
           massix.opencode.defaultAgent must not be "build" or "plan" when
           massix.opencode.agents.hideBuiltins = true (those agents are disabled).
+        '';
+      }
+      {
+        assertion = !isV2 || builtins.all (name: secretFileFor name != null) mcpSecrets;
+        message = ''
+          massix.opencode (v2) reads its MCP secrets through the entries of
+          massix.cli-tools.environment.secretFiles; missing: ${
+            lib.concatStringsSep ", " (builtins.filter (name: secretFileFor name == null) mcpSecrets)
+          }
         '';
       }
       {
