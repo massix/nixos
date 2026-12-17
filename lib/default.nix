@@ -81,6 +81,7 @@
           ../home/modules/neovim
           ../home/modules/cli-tools.nix
           ../home/modules/fish.nix
+          ../home/modules/zshenv.nix
           ../home/modules/fonts.nix
           ../home/modules/git.nix
           ../home/modules/devops.nix

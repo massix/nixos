@@ -60,6 +60,7 @@ in
       drs = "sudo darwin-rebuild switch";
     };
     fish.enable = true;
+    zshenv.enable = true;
     git = {
       enable = true;
       workRepository.enabled = false;
