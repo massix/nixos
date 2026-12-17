@@ -77,6 +77,18 @@ in
 
     programs.fish.enable = true;
 
+    # Homebrew binaries for every zsh/bash (nix-darwin's /etc/zshenv replaces
+    # PATH with environment.systemPath, which also covers non-interactive
+    # shells spawned by GUI apps). Order 1300 puts them after the Nix profiles
+    # (1000) and the macOS system dirs (1200). On Intel the prefix is
+    # /usr/local, whose bin is already in the system dirs: skip the duplicate.
+    environment.systemPath = lib.mkOrder 1300 (
+      lib.filter (path: path != "/usr/local/bin") [
+        "${config.homebrew.prefix}/bin"
+        "${config.homebrew.prefix}/sbin"
+      ]
+    );
+
     nix = {
       enable = true;
       settings = {
