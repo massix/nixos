@@ -38,6 +38,7 @@
     ];
     casks = [
       "battle-net"
+      "claude"
       "crmne/tap/spotifast"
       "ghostty"
       "google-drive"
@@ -45,6 +46,7 @@
       "iptvnator"
       "netnewswire"
       "onedrive"
+      "opencode-desktop"
       "opendisplay"
       "proton-drive"
       "proton-mail"

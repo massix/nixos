@@ -35,10 +35,12 @@
     casks = [
       "antinote"
       "bitwarden"
+      "claude"
       "front"
       "ghostty"
       "macpass"
       "netnewswire"
+      "opencode-desktop"
       "opendisplay"
       "proton-pass"
       "sanesidebuttons"
