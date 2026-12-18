@@ -74,6 +74,7 @@ in
         workEmail = "mgengarelli@questel.com";
       };
     };
+    helix.enable = true;
     devops = {
       enable = true;
       k9s = {
