@@ -1,0 +1,82 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.massix.helix;
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    mkPackageOption
+    types
+    ;
+
+  efm = import ./efm.nix { inherit pkgs; };
+  inherit
+    (import ./languages.nix {
+      inherit lib;
+      flakePath = "${config.xdg.configHome}/nixos";
+      linting = cfg.linting.enable;
+      efmConfig = efm.configFile;
+    })
+    languages
+    queryAliases
+    ;
+
+  # Helix looks queries up by language name, not by grammar name.  Languages
+  # that reuse the yaml grammar need their own (empty) queries inheriting from
+  # it, like the built-in `docker-compose` does.
+  queryFiles = [
+    "highlights"
+    "indents"
+    "injections"
+    "textobjects"
+  ];
+  queries = lib.listToAttrs (
+    lib.concatMap (
+      language:
+      map (file: {
+        name = "helix/runtime/queries/${language}/${file}.scm";
+        value.text = "; inherits: yaml\n";
+      }) queryFiles
+    ) queryAliases
+  );
+in
+{
+  options.massix.helix = {
+    enable = mkEnableOption "Helix editor, configured to match the Neovim setup";
+    package = mkPackageOption pkgs "helix" { };
+    theme = mkOption {
+      type = types.str;
+      default = "rose_pine_moon";
+      description = "Built-in Helix theme (the Neovim colorscheme is rose-pine-moon)";
+    };
+    linting.enable = mkEnableOption "linters as diagnostics, through efm-langserver" // {
+      default = true;
+    };
+  };
+
+  config = mkIf cfg.enable {
+    programs.helix = {
+      enable = true;
+      inherit (cfg) package;
+      # Helix-only helpers.  The language servers, formatters and linters which
+      # Neovim shares are installed by `home/modules/neovim/languages`.
+      extraPackages = [
+        pkgs.golangci-lint-langserver
+      ]
+      ++ lib.optional cfg.linting.enable pkgs.efm-langserver;
+
+      settings = {
+        inherit (cfg) theme;
+        editor.lsp.display-inlay-hints = true;
+      };
+      inherit languages;
+    };
+
+    xdg.configFile = queries;
+  };
+}

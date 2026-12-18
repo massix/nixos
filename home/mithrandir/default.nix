@@ -14,6 +14,7 @@ in
     claude-code.enable = false;
     gleeter.enable = true;
     cli-tools.enable = true;
+    helix.enable = true;
 
     fonts = {
       enable = true;
