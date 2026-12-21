@@ -80,6 +80,7 @@
           ../home/modules/secrets
           ../home/modules/neovim
           ../home/modules/helix
+          ../home/modules/zed-editor
           ../home/modules/cli-tools.nix
           ../home/modules/fish.nix
           ../home/modules/zshenv.nix

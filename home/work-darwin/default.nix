@@ -75,6 +75,13 @@ in
       };
     };
     helix.enable = true;
+    # The app itself is the Homebrew cask declared in system/work-darwin.
+    zed-editor = {
+      enable = true;
+      package = null;
+      nixd.home-manager = "mgengarelli";
+      nixd.nix-darwin = "work-darwin";
+    };
     devops = {
       enable = true;
       k9s = {

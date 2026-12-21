@@ -15,6 +15,11 @@ in
     gleeter.enable = true;
     cli-tools.enable = true;
     helix.enable = true;
+    # The app itself is the Homebrew cask declared in system/mithrandir.
+    zed-editor = {
+      enable = true;
+      package = null;
+    };
 
     fonts = {
       enable = true;
