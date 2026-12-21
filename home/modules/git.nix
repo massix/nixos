@@ -60,7 +60,7 @@ in
           lgnc = "log --oneline --graph --all";
         };
         push = {
-          default = "matching";
+          default = "simple";
         };
         pull = {
           rebase = true;
