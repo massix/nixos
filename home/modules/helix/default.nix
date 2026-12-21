@@ -73,9 +73,16 @@ in
       settings = {
         inherit (cfg) theme;
 
+        keys.normal = {
+          space.L = ":toggle-option line-number relative absolute";
+          space.c.F = ":toggle-option auto-format";
+        };
+
         editor = {
           auto-format = true;
           lsp.display-inlay-hints = true;
+          line-number = "relative";
+
           # Statusline — mirrors the Neovim slimline layout as closely as Helix 25.07 allows.
           # Unmatchable Neovim pieces (accepted gaps, kept here for intent):
           #   - DevShell badge (dynamic env var + icon) — no custom elements / env access
