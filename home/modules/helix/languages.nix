@@ -105,7 +105,7 @@ in
         nixpkgs.expr = "import <nixpkgs> {}";
         options = {
           nixos.expr = ''(builtins.getFlake "${flakePath}").nixosConfigurations.elendil.options'';
-          home-manager.expr = ''(builtins.getFlake "${flakePath}").homeConfigurations."massi@elendil".options'';
+          home-manager.expr = ''(builtins.getFlake "${flakePath}").homeConfigurations."massi@mithrandir".options'';
           nix-darwin.expr = ''(builtins.getFlake "${flakePath}").darwinConfigurations.mithrandir.options'';
         };
       };
@@ -164,21 +164,25 @@ in
         name = "yaml";
         language-servers = withLint [ "yaml-language-server" ];
         formatter = formatters.yamlfmt;
+        auto-format = true;
       }
       {
         name = "docker-compose";
         language-servers = withLint [ "yaml-language-server" ];
         formatter = formatters.yamlfmt;
+        auto-format = true;
       }
       {
         name = "nix";
         language-servers = withLint [ "nixd" ];
         formatter = formatters.nixfmt;
+        auto-format = true;
       }
       {
         name = "lua";
         language-servers = withLint [ "lua-language-server" ];
         formatter = formatters.stylua;
+        auto-format = true;
       }
       {
         name = "python";
@@ -187,35 +191,43 @@ in
           "ruff"
         ];
         formatter = formatters.ruff;
+        auto-format = true;
       }
       {
         name = "dockerfile";
         language-servers = withLint [ "docker-langserver" ];
+        auto-format = true;
       }
       {
         name = "nginx";
         language-servers = [ "nginx-language-server" ];
+        auto-format = true;
       }
       {
         name = "go";
         formatter = formatters.gofumpt;
+        auto-format = true;
       }
       {
         name = "javascript";
         formatter = formatters.prettier;
+        auto-format = true;
       }
       {
         name = "typescript";
         formatter = formatters.prettier;
+        auto-format = true;
       }
       {
         name = "typst";
         formatter = formatters.typstyle;
+        auto-format = true;
       }
     ]
     ++ lib.optional linting {
       name = "env";
       language-servers = [ "efm" ];
+      auto-format = true;
     }
     ++ yamlLanguages;
   };

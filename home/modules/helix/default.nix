@@ -74,6 +74,7 @@ in
         inherit (cfg) theme;
 
         editor = {
+          auto-format = true;
           lsp.display-inlay-hints = true;
           # Statusline — mirrors the Neovim slimline layout as closely as Helix 25.07 allows.
           # Unmatchable Neovim pieces (accepted gaps, kept here for intent):
