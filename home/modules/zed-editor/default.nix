@@ -48,6 +48,37 @@ in
       still a work in progress; see <https://zed.dev/docs/helix>.
     '';
 
+    font = {
+      family = mkOption {
+        type = types.nullOr types.str;
+        default = config.massix.ghostty.extraSettings."font-family" or null;
+        defaultText = lib.literalMD ''
+          the `massix.ghostty.extraSettings."font-family"` value, when set
+        '';
+        description = ''
+          Font family for Zed's editor buffer and integrated terminal.  Null
+          keeps Zed's default (`.ZedMono`, which aliases to Lilex).
+        '';
+      };
+
+      size = mkOption {
+        type = types.nullOr types.ints.positive;
+        default =
+          let
+            size = config.massix.ghostty.extraSettings."font-size" or null;
+          in
+          if size != null && builtins.match "[0-9]+" size != null then lib.strings.toInt size else null;
+        defaultText = lib.literalMD ''
+          the `massix.ghostty.extraSettings."font-size"` value, parsed as a number
+        '';
+        description = ''
+          Font size in pixels for Zed's editor buffer and integrated terminal.
+          Null keeps Zed's default.  Ghostty stores its font size as a string,
+          so it is converted to a number here.
+        '';
+      };
+    };
+
     terminal.shell = mkOption {
       type = types.nullOr types.str;
       default = if config.programs.fish.enable then getExe config.programs.fish.package else null;
@@ -92,6 +123,31 @@ in
         description = ''
           Absolute path of the opencode executable.  Zed is a GUI app launched
           from the Dock, so PATH is not relied upon.
+        '';
+      };
+    };
+
+    claude = {
+      enable = mkOption {
+        type = types.bool;
+        default = config.massix.claude-code.enable;
+        defaultText = lib.literalExpression "config.massix.claude-code.enable";
+        description = ''
+          Declare Claude Code as an external ACP agent for the Agent Panel, via
+          `claude-agent-acp`.  Called with the unwrapped `claude` executable from
+          `massix.claude-code.package`, because the adapter delivers settings via
+          `--initialize-fields=settings`, which Claude Code rejects when
+          `claudeWrapped`'s `--settings` flag is also present.
+        '';
+      };
+
+      command = mkOption {
+        type = types.str;
+        default = getExe' pkgs.claude-agent-acp "claude-agent-acp";
+        defaultText = lib.literalMD "the `claude-agent-acp` executable";
+        description = ''
+          Absolute path of the ACP adapter executable.  Zed is a GUI app
+          launched from the Dock, so PATH is not relied upon.
         '';
       };
     };
@@ -384,11 +440,27 @@ in
 
       # https://zed.dev/docs/ai/external-agents#custom-agents
       agentSettings = {
-        agent_servers.OpenCode = {
-          type = "custom";
-          inherit (cfg.opencode) command;
-          args = [ "acp" ];
-        };
+        agent_servers =
+          optionalAttrs cfg.opencode.enable {
+            OpenCode = {
+              type = "custom";
+              inherit (cfg.opencode) command;
+              args = [ "acp" ];
+            };
+          }
+          // optionalAttrs cfg.claude.enable {
+            Claude = {
+              type = "custom";
+              inherit (cfg.claude) command;
+              args = [ ];
+              env = {
+                DISABLE_AUTOUPDATER = "1";
+              }
+              // optionalAttrs (config.massix.claude-code.package != null) {
+                CLAUDE_CODE_EXECUTABLE = getExe' config.massix.claude-code.package "claude";
+              };
+            };
+          };
       };
 
       # https://zed.dev/docs/reference/all-settings
@@ -408,14 +480,29 @@ in
         helix_mode = true;
         vim.use_system_clipboard = "never";
       }
-      // optionalAttrs (cfg.terminal.shell != null) {
-        terminal.shell.program = cfg.terminal.shell;
+      // optionalAttrs (cfg.font.family != null) {
+        buffer_font_family = cfg.font.family;
+      }
+      // optionalAttrs (cfg.font.size != null) {
+        buffer_font_size = cfg.font.size;
+      }
+      // {
+        terminal =
+          optionalAttrs (cfg.terminal.shell != null) {
+            shell.program = cfg.terminal.shell;
+          }
+          // optionalAttrs (cfg.font.family != null) {
+            font_family = cfg.font.family;
+          }
+          // optionalAttrs (cfg.font.size != null) {
+            font_size = cfg.font.size;
+          };
       };
 
       generatedSettings =
         generalSettings
         // optionalAttrs cfg.languages defaultSettings
-        // optionalAttrs cfg.opencode.enable agentSettings;
+        // optionalAttrs (cfg.opencode.enable || cfg.claude.enable) agentSettings;
     in
     {
       programs.zed-editor = {
