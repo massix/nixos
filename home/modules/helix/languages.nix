@@ -223,6 +223,10 @@ in
         formatter = formatters.typstyle;
         auto-format = true;
       }
+      {
+        name = "clojure";
+        auto-format = true;
+      }
     ]
     ++ lib.optional linting {
       name = "env";

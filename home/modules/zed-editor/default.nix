@@ -36,10 +36,17 @@ in
       default = { };
       description = ''
         Configuration written to Zed's {file}`settings.json`, merged on top of
-        the generated language settings.
+        the generated settings.
         See <https://zed.dev/docs/configuring-zed>.
       '';
     };
+
+    helixMode = mkEnableOption ''
+      Helix-style modal keybindings (Zed's `helix_mode`, which also enables
+      Vim keybindings).  Sets `vim.use_system_clipboard` to "never" so yank,
+      delete and paste use internal registers like Helix.  Zed's Helix mode is
+      still a work in progress; see <https://zed.dev/docs/helix>.
+    '';
 
     terminal.shell = mkOption {
       type = types.nullOr types.str;
@@ -396,6 +403,10 @@ in
           metrics = false;
         };
         session.trust_all_worktrees = true;
+      }
+      // optionalAttrs cfg.helixMode {
+        helix_mode = true;
+        vim.use_system_clipboard = "never";
       }
       // optionalAttrs (cfg.terminal.shell != null) {
         terminal.shell.program = cfg.terminal.shell;
