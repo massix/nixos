@@ -16,6 +16,23 @@ in
     cli-tools.enable = true;
     helix.enable = true;
 
+    # The app itself is the Homebrew cask declared in system/mithrandir.
+    zed-editor = {
+      enable = true;
+      package = null;
+      extra-packages = with pkgs; [
+        nerd-fonts.lilex
+      ];
+      font = {
+        family = "Lilex Nerd Font";
+      };
+      nixd = {
+        home-manager = "massi@mithrandir";
+        nix-darwin = "mithrandir";
+        nixos = "elendil";
+      };
+    };
+
     fonts = {
       enable = true;
       # Exclude emoji fonts — the Hackintosh relies on macOS-provided UI fonts
