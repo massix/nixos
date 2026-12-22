@@ -20,9 +20,17 @@ in
     zed-editor = {
       enable = true;
       package = null;
-      nixd.home-manager = "massi@mithrandir";
-      nixd.nix-darwin = "mithrandir";
-      nixd.nixos = "elendil";
+      extra-packages = with pkgs; [
+        nerd-fonts.lilex
+      ];
+      font = {
+        family = "Lilex Nerd Font";
+      };
+      nixd = {
+        home-manager = "massi@mithrandir";
+        nix-darwin = "mithrandir";
+        nixos = "elendil";
+      };
     };
 
     fonts = {

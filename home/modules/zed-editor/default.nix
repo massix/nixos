@@ -31,6 +31,14 @@ in
       '';
     };
 
+    extra-packages = mkOption {
+      type = types.listOf types.package;
+      default = [ ];
+      description = ''
+        List of extra packages to install together with Zed.
+      '';
+    };
+
     settings = mkOption {
       inherit (jsonFormat) type;
       default = { };
@@ -429,6 +437,7 @@ in
         "helm"
         "ansible"
         "typst"
+        "clojure"
       ];
 
       defaultSettings = {
@@ -505,6 +514,7 @@ in
         // optionalAttrs (cfg.opencode.enable || cfg.claude.enable) agentSettings;
     in
     {
+      home.packages = lib.optionals (cfg.extra-packages != [ ]) cfg.extra-packages;
       programs.zed-editor = {
         enable = true;
         inherit (cfg) package;
