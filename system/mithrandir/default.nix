@@ -58,6 +58,7 @@
       "steam"
       "transmission"
       "whatsapp"
+      "zed"
     ];
     masApps = {
       "Proton Pass for Safari" = 6502835663;

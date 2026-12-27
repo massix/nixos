@@ -223,6 +223,27 @@ which contributes every LSP server / formatter / linter as `home.packages` plus
   server resolves the neovim runtime + plugin paths. Spell files (it/en/fr) are
   fetched as derivations and symlinked into `~/.config/nvim/spell`.
 
+### Zed editor (`massix.zed-editor`)
+`home/modules/zed-editor/default.nix` configures Zed as a third editor next to
+Neovim and Helix (enabled on mithrandir and work-darwin). The app itself is a
+Homebrew cask in `system/<host>/default.nix` (`package = null`); Nix generates
+a read-only `settings.json` with `mutableUser* = false`, and `cfg.settings`
+merges last over the generated defaults. Language servers and formatters mirror
+the Neovim/Helix catalogues using absolute store paths (needed for a
+Dock-launched GUI app); with `lsp.<id>.binary.path` set, Zed skips adapter
+default args, so `binary.arguments` are explicit. `nixd.*` selects the local
+flake's option sources, `opencode acp` is declared as a custom ACP agent, and
+extensions/grammars are runtime downloads outside Nix.
+
+Deviations: efm linting is deferred (Zed has no efm extension, so yamllint,
+statix, deadnix, hadolint, luacheck, pylint, dotenv-linter and actionlint are
+not Zed diagnostics), `defaultEditor` stays off (`EDITOR=nvim`), and Helix-style
+modal editing is opt-in via `massix.zed-editor.helixMode` (default false;
+`helix_mode` + `vim.use_system_clipboard = "never"`). Toggling modes inside Zed
+cannot persist to the read-only `settings.json`. `massix.zshenv`'s `~/.zshrc`
+only execs fish for interactive terminals, so Zed's `zsh -l -i -c` env capture
+sees `~/.zshenv` secrets; `terminal.shell` is fish and `load_direnv = "direct"`.
+
 ### Custom packages & overlays
 `pkgs/` holds custom derivations (`kernel`, `tanzu`, `tridentctl`), exposed as
 flake `packages` and re-injected as an overlay (`(_: _: self.packages.${system})`)

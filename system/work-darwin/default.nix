@@ -47,6 +47,7 @@
       "shottr"
       "spotify"
       "whatsapp"
+      "zed"
     ];
     masApps = {
       # INFO: these are needed because the company's policies keep reinstalling them

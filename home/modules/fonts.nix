@@ -12,27 +12,6 @@ let
     mkOption
     types
     ;
-  nerdfonts-symbols = pkgs.stdenvNoCC.mkDerivation {
-    pname = "symbolsonly-nerdfont";
-    version = "3.2.1";
-    src = builtins.fetchurl {
-      url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.2.1/NerdFontsSymbolsOnly.zip";
-      sha256 = "sha256:0rixy2sgmv492ja6g9c27ypdav63wpyp5qzr5wkac8nhfkmc4ndw";
-    };
-
-    nativeBuildInputs = with pkgs; [ unzip ];
-
-    unpackPhase = ''
-      runHook preUnpackHook
-      mkdir -p $out/share/fonts/truetype/
-      unzip -d $out/share/fonts/truetype $src
-      runHook postUnpackHook
-    '';
-
-    dontConfigure = true;
-    dontBuild = true;
-    dontInstall = true;
-  };
 in
 {
   options.massix.fonts = {
@@ -43,7 +22,6 @@ in
     monospace = mkEnableOption "install monospace fonts" // {
       default = true;
     };
-    nerdfonts = mkEnableOption "install nerdfonts";
 
     families.extra = mkOption {
       type = types.listOf types.package;
@@ -69,7 +47,7 @@ in
           liberation_ttf
           fira-code
           fira-code-symbols
-          nerdfonts-symbols
+          nerd-fonts.symbols-only
         ]
       );
       typeface-fonts = orEmpty cfg.typefonts (
@@ -84,12 +62,11 @@ in
         ]
       );
       default-fonts = [ ];
-      nerd-fonts = orEmpty cfg.nerdfonts (with pkgs; [ nerdfonts ]);
     in
     mkIf cfg.enable {
       fonts.fontconfig.enable = true;
       home.packages = lib.subtractLists cfg.families.exclude (
-        default-fonts ++ nerd-fonts ++ monospace-fonts ++ typeface-fonts ++ cfg.families.extra
+        default-fonts ++ monospace-fonts ++ typeface-fonts ++ cfg.families.extra
       );
     };
 }
