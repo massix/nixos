@@ -56,6 +56,7 @@
       "shottr"
       "spotify"
       "steam"
+      "stremio"
       "transmission"
       "whatsapp"
       "zed"
