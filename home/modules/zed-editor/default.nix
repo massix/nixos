@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -178,6 +179,93 @@ in
       };
     };
 
+    kubernetes = {
+      directories = mkOption {
+        type = types.listOf types.str;
+        default = [
+          "k8s"
+          "kubernetes"
+          "manifests"
+          "clusters"
+          "flux"
+          "kustomize"
+          "base"
+          "overlays"
+        ];
+        description = ''
+          Directory names (matched at any depth) whose YAML files get the
+          Kubernetes schema from yaml-language-server.  Together with the
+          temporary files of `sofka` (`sofka-edit-*/resource.yaml`) this is the
+          only place the schema is attached: there is no catch-all `*.yaml`,
+          because yaml-language-server cannot tell a manifest from any other
+          YAML file by its content.
+        '';
+      };
+
+      version = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "1.31.0";
+        description = ''
+          Kubernetes version (`x.y.z`) of the schema used for built-in types
+          (`yaml.kubernetesVersion`).  Null keeps the default of the installed
+          yaml-language-server.
+        '';
+      };
+    };
+
+    crdSnippets = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          Install YAML snippets which insert the
+          `# yaml-language-server: $schema=<url>` modeline of a CRD from the
+          Datree CRDs-catalog, one per catalog entry (about 3900).
+
+          Usage: on an empty line of a YAML file type the prefix, e.g.
+          `crd`, then part of the kind and of the API group, in this order
+          (`crdhelmrelease` or `crd_helmrelease_helm`), and pick the entry
+          with the version you want.  The snippet is the whole comment line,
+          so use it on an empty line: inside an existing `# ` comment it would
+          produce `# # yaml-language-server: ...`.  Zed does not restrict
+          snippets to code, they are offered inside comments too.
+
+          Only CRDs of the catalog are covered, the same ones
+          yaml-language-server uses for `kubernetesCRDStore`; CRDs which exist
+          only in a cluster have no entry.
+
+          The catalog is the `crds-catalog-index` flake input, a single file
+          pinned to a CRDs-catalog commit (in the URL in `flake.nix`, and by
+          hash in `flake.lock`).  Update it to the latest upstream commit
+          with `just update-crds-catalog`; `just update` does not move it.
+          The snippets file is generated at build time (no
+          import-from-derivation).
+        '';
+      };
+
+      catalog = mkOption {
+        type = types.path;
+        default = inputs.crds-catalog-index;
+        defaultText = lib.literalExpression "inputs.crds-catalog-index";
+        description = ''
+          `index.yaml` of a CRDs-catalog: a map from API group to a list of
+          `{ apiVersion, filename, kind, name }`.
+        '';
+      };
+
+      prefix = mkOption {
+        type = types.strMatching "[a-z0-9_]+";
+        default = "crd";
+        description = ''
+          Prefix of every snippet, followed by `_<kind>_<group>_<version>`
+          (lowercase, anything which is not a letter or digit becomes `_`).
+          Letters, digits and underscores only: Zed only matches a snippet
+          prefix made of a single word.
+        '';
+      };
+    };
+
     languages = mkOption {
       type = types.bool;
       default = true;
@@ -188,6 +276,8 @@ in
         part of it.
       '';
     };
+
+    defaultEditor = mkEnableOption "set zed as default editor";
   };
 
   config = mkIf cfg.enable (
@@ -244,6 +334,89 @@ in
         tinymist = server (getExe' pkgs.tinymist "tinymist") [ ];
       };
 
+      # File globs for yaml-language-server's `yaml.schemas`.  It prefixes every
+      # glob with `**/` and matches it against the whole path (picomatch), and
+      # a `!` glob excludes.
+      kubernetesGlobs =
+        # `sofka` edits resources in `$TMPDIR/sofka-edit-*/resource.yaml`.
+        [ "sofka-edit-*/resource.yaml" ]
+        ++ lib.concatMap (dir: [
+          "${dir}/**/*.yaml"
+          "${dir}/**/*.yml"
+        ]) cfg.kubernetes.directories
+        # Not manifests, even when they live in the directories above:
+        # kustomize's own file, and Helm charts and values (Zed opens those as
+        # Helm anyway, this keeps the server from ever mixing them up).
+        ++ [
+          "!kustomization.yaml"
+          "!kustomization.yml"
+          "!Chart.yaml"
+          "!values*.yaml"
+          "!templates/**"
+          "!charts/**"
+        ];
+
+      # The CRD catalog yaml-language-server fetches schemas from (its own
+      # default, spelled out because the modeline snippets must point at the
+      # very same one).
+      crdCatalogUrl = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main";
+
+      # One snippet per catalog entry, in Zed's snippet format, built with jq
+      # in a derivation: the catalog is YAML, which Nix cannot read, and the
+      # output is only built when the configuration is, never evaluated.
+      #
+      # - The key is the catalog `filename`, unique by construction.
+      # - The prefix is one word (see `crdSnippets.prefix`): kind, group and
+      #   version, the latter taken from the entry `name` (`helmrelease_v2`).
+      # - `\\$` is Zed's escape for a literal `$`, which would otherwise start
+      #   a snippet variable.
+      # - The schema URL is `<catalog>/<filename>`, exactly where the server
+      #   looks up a custom resource.
+      crdSnippetsFile =
+        pkgs.runCommand "zed-yaml-crd-snippets.json"
+          {
+            nativeBuildInputs = [
+              pkgs.yq-go
+              pkgs.jq
+            ];
+          }
+          ''
+            yq -p yaml -o json '.' ${cfg.crdSnippets.catalog} > catalog.json
+            jq \
+              --arg prefix ${lib.escapeShellArg cfg.crdSnippets.prefix} \
+              --arg url ${lib.escapeShellArg crdCatalogUrl} '
+                [ .[][] ]
+                | map({
+                    key: .filename,
+                    value: {
+                      prefix: ($prefix + "_" + .kind + "_" + (.filename | split("/")[0]) + "_" + (.name | split("_") | last)
+                               | ascii_downcase | gsub("[^a-z0-9_]"; "_")),
+                      body: "# yaml-language-server: \\$schema=\($url)/\(.filename)",
+                      description: "\(.kind) \(.apiVersion), Datree CRDs-catalog"
+                    }
+                  })
+                | from_entries
+              ' catalog.json > $out
+
+            # Guard against collapsed entries: one snippet per catalog CRD.
+            expected=$(jq '[ .[][] ] | length' catalog.json)
+            actual=$(jq 'length' $out)
+            if [ "$expected" != "$actual" ] || [ "$actual" -eq 0 ]; then
+              echo "expected $expected snippets, got $actual" >&2
+              exit 1
+            fi
+          '';
+
+      fluxSchema = "https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/all.json";
+      fluxGlobs = [
+        "helmrelease*.yaml"
+        "helmrepository*.yaml"
+        "gitrepository*.yaml"
+        "ocirepository*.yaml"
+        "ks.yaml"
+        "*.flux.yaml"
+      ];
+
       # Server settings, ported from `home/modules/helix/languages.nix`.
       #
       # How Zed hands them over differs per server:
@@ -280,11 +453,43 @@ in
         # yaml-language-server requests the `yaml` and `[yaml]` sections,
         # which the built-in adapter takes from `settings` (the Helix
         # `redhat.telemetry` key is never requested, so it is dropped).
+        #
+        # Schemas, compared with Neovim (schemastore.nvim + yaml-companion):
+        # - SchemaStore: yaml-language-server's own catalogue, enabled here
+        #   (Neovim disables it in favour of schemastore.nvim).
+        # - Kubernetes: the `kubernetes` keyword is bound to manifest
+        #   locations (`massix.zed-editor.kubernetes.directories`) and to the
+        #   temporary files of `sofka`.  With `kubernetesCRDStore` the server
+        #   picks the schema of a custom resource from the Datree CRD catalogue
+        #   by `apiVersion`/`kind` (this is what yaml-companion's Datree
+        #   selection does by hand), Flux kinds included.
+        # - Flux: the fluxcd-community schema, as in Neovim, bound only to
+        #   Flux-specific file names, because it is a `oneOf` of Flux kinds and
+        #   flags every other document.
+        #
+        # What Neovim has and Zed cannot: yaml-companion detects Kubernetes
+        # files by their `apiVersion`/`kind` anywhere on disk, whereas
+        # yaml-language-server only follows globs; and nothing here reads CRDs
+        # from a live cluster, so CRDs outside the Datree catalogue are not
+        # validated.  Workaround for both, per file, is a modeline:
+        #   # yaml-language-server: $schema=<url-or-path>
         yaml-language-server.settings.yaml = {
           validate = true;
           hover = true;
           # Formatting is done by yamlfmt, as in Neovim and Helix.
           format.enable = false;
+          schemaStore.enable = true;
+          kubernetesCRDStore = {
+            enable = true;
+            url = crdCatalogUrl;
+          };
+          schemas = {
+            kubernetes = kubernetesGlobs;
+            ${fluxSchema} = fluxGlobs;
+          };
+        }
+        // optionalAttrs (cfg.kubernetes.version != null) {
+          kubernetesVersion = cfg.kubernetes.version;
         };
 
         # The Terraform extension sends no options of its own: the server
@@ -515,6 +720,15 @@ in
     in
     {
       home.packages = lib.optionals (cfg.extra-packages != [ ]) cfg.extra-packages;
+      home.sessionVariables = mkIf cfg.defaultEditor {
+        EDITOR = "zed --wait";
+        KUBE_EDITOR = "zed --wait";
+      };
+      # Zed reads `snippets/<language>.json`, the language being `yaml` here;
+      # Helm and Ansible are languages of their own and get none.
+      xdg.configFile."zed/snippets/yaml.json" = mkIf cfg.crdSnippets.enable {
+        source = crdSnippetsFile;
+      };
       programs.zed-editor = {
         enable = true;
         inherit (cfg) package;

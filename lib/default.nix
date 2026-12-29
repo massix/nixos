@@ -17,7 +17,14 @@
     }:
     home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
-      extraSpecialArgs = { inherit stateVersion username system; };
+      extraSpecialArgs = {
+        inherit
+          inputs
+          stateVersion
+          username
+          system
+          ;
+      };
 
       modules =
         let

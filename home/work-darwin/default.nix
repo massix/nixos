@@ -26,7 +26,7 @@ in
     neovim = {
       enable = true;
       configuration.package = pkgs.neovim-unwrapped;
-      defaultEditor = true;
+      defaultEditor = false;
     };
     ghostty =
       let
@@ -79,8 +79,16 @@ in
     zed-editor = {
       enable = true;
       package = null;
-      nixd.home-manager = "mgengarelli";
-      nixd.nix-darwin = "work-darwin";
+      nixd = {
+        home-manager = "mgengarelli";
+        nix-darwin = "work-darwin";
+      };
+      extra-packages = with pkgs; [ nerd-fonts.lilex ];
+      font = {
+        family = "Lilex Nerd Font";
+      };
+      defaultEditor = true;
+      helixMode = true;
     };
     devops = {
       enable = true;

@@ -50,6 +50,17 @@
 
     sofka.url = "github:nklmilojevic/sofka";
     sofka.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Index of the Datree CRDs-catalog (the CRD schemas yaml-language-server
+    # uses for `kubernetesCRDStore`), only used to generate Zed snippets.  A
+    # plain file, not the whole repository (about 235 MiB per version), pinned
+    # to a commit so that the URL, and not only the hash in flake.lock, stays
+    # valid.  Neither `nix flake update` nor `just update` moves it: bump it
+    # with `just update-crds-catalog`, which rewrites the commit in this URL.
+    crds-catalog-index = {
+      url = "file+https://raw.githubusercontent.com/datreeio/CRDs-catalog/b2fda0af6c83ddb67f0f3190d0170c5daac622e6/index.yaml";
+      flake = false;
+    };
   };
 
   outputs =

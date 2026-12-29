@@ -35,6 +35,18 @@
         "type": "github"
       }
     },
+    "crds-catalog-index": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-t6TpjEhkoYozWGScTSvLnSP6a/XC2jeAKuAnGZXd0aU=",
+        "type": "file",
+        "url": "https://raw.githubusercontent.com/datreeio/CRDs-catalog/b2fda0af6c83ddb67f0f3190d0170c5daac622e6/index.yaml"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://raw.githubusercontent.com/datreeio/CRDs-catalog/b2fda0af6c83ddb67f0f3190d0170c5daac622e6/index.yaml"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -484,6 +496,7 @@
     "root": {
       "inputs": {
         "agenix": "agenix",
+        "crds-catalog-index": "crds-catalog-index",
         "flake-utils": "flake-utils",
         "ghostty": "ghostty",
         "gleeter": "gleeter",

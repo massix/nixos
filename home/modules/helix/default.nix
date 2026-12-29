@@ -57,9 +57,13 @@ in
     linting.enable = mkEnableOption "linters as diagnostics, through efm-langserver" // {
       default = true;
     };
+    defaultEditor = mkEnableOption "set Helix as the default editor";
   };
 
   config = mkIf cfg.enable {
+    home.sessionVariables = mkIf cfg.defaultEditor {
+      EDITOR = "hx";
+    };
     programs.helix = {
       enable = true;
       inherit (cfg) package;

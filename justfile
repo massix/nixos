@@ -274,6 +274,34 @@ update input="":
       nix flake update
     fi
 
+[doc("Bump the pinned Datree CRDs-catalog index (Zed CRD snippets) to the latest upstream commit")]
+[group("update")]
+update-crds-catalog:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo=https://github.com/datreeio/CRDs-catalog
+    pattern='CRDs-catalog/[0-9a-f]{40}/index\.yaml'
+    latest="$(git ls-remote "$repo" HEAD | cut -f1)"
+    if [[ ! "$latest" =~ ^[0-9a-f]{40}$ ]]; then
+      echo "Could not resolve HEAD of $repo" >&2
+      exit 1
+    fi
+    current="$(grep -oE "$pattern" flake.nix | cut -d/ -f2)"
+    if [[ -z "$current" ]]; then
+      echo "No commit-pinned crds-catalog-index URL found in flake.nix" >&2
+      exit 1
+    fi
+    if [[ "$current" == "$latest" ]]; then
+      echo "crds-catalog-index already at $latest"
+      exit 0
+    fi
+    # No `sed -i`: its syntax differs between GNU and BSD.
+    content="$(<flake.nix)"
+    printf '%s\n' "${content//CRDs-catalog\/$current\//CRDs-catalog/$latest/}" > flake.nix.tmp
+    mv flake.nix.tmp flake.nix
+    nix flake update crds-catalog-index
+    echo "crds-catalog-index: $current -> $latest"
+
 [doc("Update flake inputs then run checks")]
 [group("update")]
 upgrade: update
