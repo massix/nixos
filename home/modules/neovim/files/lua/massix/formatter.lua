@@ -15,6 +15,8 @@ M.formatter = function()
       hcl = { "packer_fmt" },
       java = { "google-java-format" },
       javascript = { "prettier" },
+      json = { "json_expanded" },
+      jsonc = { "json_expanded" },
       just = { "just" },
       lua = { "stylua" },
       nix = { "nixfmt" },
@@ -23,6 +25,26 @@ M.formatter = function()
       typescript = { "prettier" },
       typst = { "typstyle" },
       yaml = { "yamlfmt" },
+    },
+    formatters = {
+      -- Every object and array expanded, comments kept (JSONC).  Same
+      -- arguments as the Zed and Helix modules.  `biome` comes from nix, not
+      -- from a project's node_modules, since `--json-formatter-expand` needs a
+      -- recent version.
+      json_expanded = {
+        command = "biome",
+        stdin = true,
+        args = {
+          "format",
+          "--stdin-file-path",
+          "$FILENAME",
+          "--json-formatter-expand=always",
+          "--json-formatter-indent-style=space",
+          "--json-formatter-indent-width=2",
+          "--json-parse-allow-comments=true",
+          "--json-parse-allow-trailing-commas=true",
+        },
+      },
     },
     default_format_opts = { lsp_format = "fallback", timeout_ms = 2000 },
     format_on_save = function(_)

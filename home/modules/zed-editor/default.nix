@@ -277,7 +277,11 @@ in
       '';
     };
 
-    defaultEditor = mkEnableOption "set zed as default editor";
+    defaultEditor = mkEnableOption ''
+      set zed as default editor (`EDITOR`, `KUBE_EDITOR`).  Zed is invoked as
+      `zed --new --wait`: every file opens in a separate window, never in the
+      active project, and the calling tool waits until it is closed
+    '';
   };
 
   config = mkIf cfg.enable (
@@ -332,6 +336,8 @@ in
         helm = server (getExe' pkgs.helm-ls "helm_ls") [ "serve" ];
         ansible = server (getExe' pkgs.ansible-language-server "ansible-language-server") [ "--stdio" ];
         tinymist = server (getExe' pkgs.tinymist "tinymist") [ ];
+        # The Just extension would download its own just-lsp otherwise.
+        just-lsp = server (getExe' pkgs.just-lsp "just-lsp") [ ];
       };
 
       # File globs for yaml-language-server's `yaml.schemas`.  It prefixes every
@@ -523,6 +529,20 @@ in
         "--stdin-filepath"
         "{buffer_path}"
       ];
+      # Prettier keeps short objects and arrays on one line.  Biome can expand
+      # every one of them (`jq` style) and, unlike `jq`, accepts comments and
+      # trailing commas, so JSONC files keep their comments.  The same
+      # arguments are used by Helix and Neovim: keep them in sync.
+      biomeJson = formatter (getExe' pkgs.biome "biome") [
+        "format"
+        "--stdin-file-path"
+        "{buffer_path}"
+        "--json-formatter-expand=always"
+        "--json-formatter-indent-style=space"
+        "--json-formatter-indent-width=2"
+        "--json-parse-allow-comments=true"
+        "--json-parse-allow-trailing-commas=true"
+      ];
       stylua = formatter (getExe' pkgs.stylua "stylua") [
         "--stdin-filepath"
         "{buffer_path}"
@@ -548,8 +568,11 @@ in
         JavaScript = jsLanguage;
         JSON = {
           language_servers = [ "json-language-server" ];
-          formatter = prettier;
+          formatter = biomeJson;
         };
+        # Zed's own name for JSON with comments (tsconfig.json, settings.json,
+        # ...); it would otherwise keep the default formatter.
+        JSONC.formatter = biomeJson;
         Markdown.formatter = prettier;
         YAML = {
           language_servers = [ "yaml-language-server" ];
@@ -643,6 +666,11 @@ in
         "ansible"
         "typst"
         "clojure"
+        # Task runners: `make` and `taskfile` only highlight (and run tasks),
+        # just-lsp is the server of `just`.
+        "just"
+        "make"
+        "taskfile"
       ];
 
       defaultSettings = {
@@ -720,9 +748,13 @@ in
     in
     {
       home.packages = lib.optionals (cfg.extra-packages != [ ]) cfg.extra-packages;
+      # `--new` opens the file in its own window instead of the active project
+      # (a temporary `sofka`/`kubectl edit` file does not belong to it; the
+      # flag also wins over an already open project containing the file).
+      # `--wait` keeps the calling tool blocked until that file is closed.
       home.sessionVariables = mkIf cfg.defaultEditor {
-        EDITOR = "zed --wait";
-        KUBE_EDITOR = "zed --wait";
+        EDITOR = "zed --new --wait";
+        KUBE_EDITOR = "zed --new --wait";
       };
       # Zed reads `snippets/<language>.json`, the language being `yaml` here;
       # Helm and Ansible are languages of their own and get none.

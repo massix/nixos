@@ -36,6 +36,7 @@ let
   formatters =
     with pkgs;
     [
+      biome # JSON formatter, see `json_expanded` in massix/formatter.lua
       gofumpt
       deadnix
       nixfmt

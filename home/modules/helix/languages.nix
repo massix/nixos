@@ -37,6 +37,21 @@ let
         "%{buffer_name}"
       ];
     };
+    # Expands every object and array, keeps comments (JSONC).  Same arguments
+    # as in the Zed module and the Neovim `json_expanded` formatter.
+    biomeJson = {
+      command = "biome";
+      args = [
+        "format"
+        "--stdin-file-path"
+        "%{buffer_name}"
+        "--json-formatter-expand=always"
+        "--json-formatter-indent-style=space"
+        "--json-formatter-indent-width=2"
+        "--json-parse-allow-comments=true"
+        "--json-parse-allow-trailing-commas=true"
+      ];
+    };
     ruff = {
       command = "ruff";
       args = [
@@ -217,6 +232,15 @@ in
         name = "typescript";
         formatter = formatters.prettier;
         auto-format = true;
+      }
+      # Without a formatter Helix would ask vscode-json-language-server.
+      {
+        name = "json";
+        formatter = formatters.biomeJson;
+      }
+      {
+        name = "jsonc";
+        formatter = formatters.biomeJson;
       }
       {
         name = "typst";
