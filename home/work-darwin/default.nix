@@ -89,6 +89,7 @@ in
       };
       defaultEditor = true;
       helixMode = true;
+      theme.mode = "dark";
     };
     devops = {
       enable = true;

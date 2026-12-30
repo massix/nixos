@@ -88,6 +88,40 @@ in
       };
     };
 
+    theme = {
+      mode = mkOption {
+        type = types.enum [
+          "follow"
+          "dark"
+          "light"
+        ];
+        default = "follow";
+        description = ''
+          Which theme Zed uses.  `follow` switches between the dark and the
+          light theme with the system appearance (Zed's `system` mode); `dark`
+          and `light` always use that one, whatever the system does.
+        '';
+      };
+
+      dark = mkOption {
+        type = types.str;
+        default = "One Dark";
+        description = ''
+          Name of the theme used in dark mode.  It has to be built into Zed or
+          installed by an extension, which this module does not do.
+        '';
+      };
+
+      light = mkOption {
+        type = types.str;
+        default = "One Light";
+        description = ''
+          Name of the theme used in light mode.  It has to be built into Zed or
+          installed by an extension, which this module does not do.
+        '';
+      };
+    };
+
     terminal.shell = mkOption {
       type = types.nullOr types.str;
       default = if config.programs.fish.enable then getExe config.programs.fish.package else null;
@@ -717,6 +751,11 @@ in
           metrics = false;
         };
         session.trust_all_worktrees = true;
+        theme = {
+          # Zed calls following the system appearance `system`.
+          mode = if cfg.theme.mode == "follow" then "system" else cfg.theme.mode;
+          inherit (cfg.theme) dark light;
+        };
       }
       // optionalAttrs cfg.helixMode {
         helix_mode = true;
